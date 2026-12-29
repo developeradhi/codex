@@ -926,10 +926,12 @@ pub(crate) fn create_filesystem_plan(
                 });
                 *deferred_by_path.entry(target).or_insert(false) |= deferred;
             }
-            for name in &writable_root.protected_metadata_names {
-                deferred_by_path
-                    .entry(mount_root.join(name))
-                    .or_insert(false);
+            if mount_root != Path::new("/") {
+                for name in &writable_root.protected_metadata_names {
+                    deferred_by_path
+                        .entry(mount_root.join(name))
+                        .or_insert(false);
+                }
             }
             deferred_by_path.sort_by_key(|path, _| path_depth(path));
             for (subpath, deferred) in deferred_by_path {
