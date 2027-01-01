@@ -926,7 +926,7 @@ pub(crate) fn create_filesystem_plan(
                 });
                 *deferred_by_path.entry(target).or_insert(false) |= deferred;
             }
-            if mount_root != Path::new("/") {
+            if is_writable_dir(mount_root) {
                 for name in &writable_root.protected_metadata_names {
                     deferred_by_path
                         .entry(mount_root.join(name))
@@ -1546,6 +1546,15 @@ impl MountSources {
         }
         Err(io::Error::from_raw_os_error(libc::ELOOP))
     }
+}
+
+fn is_writable_dir(path: &Path) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    // Safety: `c_path` is a valid NUL-terminated path buffer for the duration of the call.
+    unsafe { libc::access(c_path.as_ptr(), libc::W_OK | libc::X_OK) == 0 }
 }
 
 /// Only an independently granted path below a physical denial can reopen it.
